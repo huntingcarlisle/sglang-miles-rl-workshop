@@ -43,7 +43,7 @@ Comfort with Python and Jupyter, and a general idea of how language models gener
 
 ## Run it on Brev
 
-1. Open the workshop Launchable and sign in to Brev. Its link will be added here shortly after publication; until then, [Launchable setup](LAUNCHABLE.md) lists the exact settings to create the same instance yourself. If you have a credit code, redeem it under **Billing > Redeem Code** first.
+1. Open the [workshop Launchable](https://brev.nvidia.com/launchable/deploy?launchableID=env-3MsNeHiUnB82pSGwBSyvtTB4VZt) and sign in to Brev. If you have a credit code, redeem it under **Billing > Redeem Code** first.
 2. Choose a **stoppable 1 × H100 80 GB** with at least 16 vCPUs, about 196 GiB of RAM and 250 GB of disk, then deploy.
 3. In the instance's host terminal, run `cd /home/ubuntu/workspace/sglang-miles-rl-workshop` and `tail -f startup.log`. The first start builds the lab and downloads several gigabytes of models, about 30 minutes. When **Ready** appears, press Ctrl+C.
 4. Open the Brev connection for port **8080** and go to **/lab**. Get your token with `cat .workshop-state/jupyter-token` in the host checkout and paste it into the login page. (CLI alternative: `brev port-forward INSTANCE_NAME --host -p 8080:8080`, then visit `http://127.0.0.1:8080/lab`.)
