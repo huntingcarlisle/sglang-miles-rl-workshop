@@ -1,0 +1,70 @@
+{
+  "columns": [
+    "Recorded schedule",
+    "Launcher seconds",
+    "Shared pair container seconds",
+    "Initial correct",
+    "Final correct",
+    "Max generated-token lag"
+  ],
+  "rows": [
+    [
+      "matched-sync",
+      "312.64",
+      "624.93",
+      "759/1319",
+      "777/1319",
+      "0"
+    ],
+    [
+      "matched-async",
+      "252.16",
+      "624.93",
+      "769/1319",
+      "781/1319",
+      "2"
+    ]
+  ],
+  "async_trace": [
+    {
+      "step": 0,
+      "max_lag": 0,
+      "queue_size": 0
+    },
+    {
+      "step": 1,
+      "max_lag": 1,
+      "queue_size": 8
+    },
+    {
+      "step": 2,
+      "max_lag": 2,
+      "queue_size": 8
+    },
+    {
+      "step": 3,
+      "max_lag": 2,
+      "queue_size": 0
+    },
+    {
+      "step": 4,
+      "max_lag": 2,
+      "queue_size": 6
+    },
+    {
+      "step": 5,
+      "max_lag": 2,
+      "queue_size": 8
+    },
+    {
+      "step": 6,
+      "max_lag": 2,
+      "queue_size": 0
+    },
+    {
+      "step": 7,
+      "max_lag": 2,
+      "queue_size": 8
+    }
+  ]
+}

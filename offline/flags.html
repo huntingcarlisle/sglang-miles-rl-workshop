@@ -1,0 +1,526 @@
+<html><head><meta content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; connect-src 'none'" http-equiv="Content-Security-Policy"/><meta charset="utf-8"/><title>Reading the Miles command</title><style>nav{display:flex;gap:2em;padding:1em 3%;border-bottom:1px solid #ddd;font:600 1rem system-ui}body.guide{font:1rem/1.55 system-ui;max-width:72rem;margin:auto;padding:1rem}td,th{padding:.5rem;text-align:left}a{color:#145981}</style></head><body class="guide"><nav><a href="index.html">Choose a module</a><a href="flags.html">Miles flag guide</a></nav><h1 id="reading-the-resolved-miles-commands">Reading the resolved Miles commands</h1>
+<p>This reference describes the course’s pinned Miles v0.2.0 source (<code>8e419cc7</code>) and SGLang source (<code>fd017154</code>, observed version <code>0.5.24.dev96+gfd01715</code>). The flags below are the union of the captured math, coding, one-GPU, and async command paths. Your saved <code>run.json</code> is authoritative for the actual command and values used in your run.</p>
+<p>A course command such as <code>workshop_cli.py run --config ... --session ...</code> is a launcher. It validates the configuration, chooses cached inputs, invokes the production Miles entry point, and saves evidence. The notebook’s “Full Miles command and selected flags” view shows the resolved training command. Read that view together with the groups below.</p>
+<p>“Why set it” explains the role of the retained recipe choice, not a claim that each value was individually optimized. Do not change a flag merely because an alternative exists. Pick one variable, state an expected result, and compare the same evaluation population.</p>
+<p>Boolean flags are listed as enabled where present. A flag absent from a given stage is not silently enabled by this table. In particular, colocation belongs to the one-GPU path, fully async to the two-GPU systems path, and the agent rollout adapter to coding. The one-GPU smoke omits the normal TensorBoard flag; it is a short validation run, not the complete teaching recipe.</p>
+<h2 id="placement-and-model">Placement and model</h2>
+<table>
+<thead>
+<tr>
+<th>Flag and source</th>
+<th>Course value</th>
+<th>Meaning</th>
+<th>Why we set it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/train.py#L13" rel="noopener noreferrer" target="_blank"><code>--train-backend</code></a></td>
+<td>fsdp</td>
+<td>Selects Miles’ training backend; here its PyTorch FSDP path.</td>
+<td>Runs the tested small dense-model recipe without adding model-parallel ranks.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/rollout.py#L19" rel="noopener noreferrer" target="_blank"><code>--hf-checkpoint</code></a></td>
+<td>cached Qwen3-0.6B or Qwen3-4B directory</td>
+<td>Selects the initial model checkpoint and default tokenizer assets.</td>
+<td>Uses the model already cached in the lab; the trainer publishes its loaded weights before rollout.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/scaling.py#L7" rel="noopener noreferrer" target="_blank"><code>--actor-num-nodes</code></a></td>
+<td>1</td>
+<td>Sets the number of training-actor nodes.</td>
+<td>Keeps this experiment on a single learner seat.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/scaling.py#L8" rel="noopener noreferrer" target="_blank"><code>--actor-num-gpus-per-node</code></a></td>
+<td>1</td>
+<td>Allocates one GPU per node to the training actor.</td>
+<td>Leaves the second GPU for rollouts on a two-GPU seat; one rank does not demonstrate multi-rank FSDP scaling.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/cluster.py#L112" rel="noopener noreferrer" target="_blank"><code>--num-gpus-per-node</code></a></td>
+<td>1 or 2</td>
+<td>Describes GPUs available per node to rollout placement.</td>
+<td>Matches the detected seat allocation, including the smaller colocated one-GPU layout.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/cluster.py#L109" rel="noopener noreferrer" target="_blank"><code>--rollout-num-gpus-per-engine</code></a></td>
+<td>1</td>
+<td>Sets the GPU count per inference engine, analogous to SGLang tensor-parallel size.</td>
+<td>The chosen small model fits one rollout GPU, so no tensor-parallel engine is needed here.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/scaling.py#L11" rel="noopener noreferrer" target="_blank"><code>--rollout-num-gpus</code></a></td>
+<td>1 on split seats</td>
+<td>Sets the total inference GPU allocation; colocation overrides it to the actor allocation.</td>
+<td>Separates one rollout GPU from the one training GPU on a two-GPU seat.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/cluster.py#L121" rel="noopener noreferrer" target="_blank"><code>--colocate</code></a></td>
+<td>enabled only on one-GPU seats</td>
+<td>Places actor and inference engines on the same GPUs and enables offload behavior.</td>
+<td>Allows the one-GPU recipe to alternate training and generation memory ownership; this is not evidence of simultaneous execution.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="data-and-reward">Data and reward</h2>
+<table>
+<thead>
+<tr>
+<th>Flag and source</th>
+<th>Course value</th>
+<th>Meaning</th>
+<th>Why we set it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/data.py#L52" rel="noopener noreferrer" target="_blank"><code>--prompt-data</code></a></td>
+<td>cached train.jsonl</td>
+<td>Points the default rollout data source to prompt records.</td>
+<td>Uses a fixed prepared training population rather than downloading or resampling a new dataset during class.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/data.py#L106" rel="noopener noreferrer" target="_blank"><code>--input-key</code></a></td>
+<td>messages</td>
+<td>Names the prompt field in each data record.</td>
+<td>Matches the prepared chat-message schema.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/data.py#L107" rel="noopener noreferrer" target="_blank"><code>--label-key</code></a></td>
+<td>label</td>
+<td>Names the reference-answer field supplied to reward calculation.</td>
+<td>Connects generated math answers to the retained ground-truth labels.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/data.py#L87" rel="noopener noreferrer" target="_blank"><code>--apply-chat-template</code></a></td>
+<td>enabled for math</td>
+<td>Formats input messages using the model tokenizer’s chat template.</td>
+<td>Makes the prompt format match the instruction model rather than treating message dictionaries as plain text.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/data.py#L89" rel="noopener noreferrer" target="_blank"><code>--apply-chat-template-kwargs</code></a></td>
+<td>{"enable_thinking": false}</td>
+<td>Passes arguments to chat-template rendering.</td>
+<td>Keeps the tested non-thinking prompt format and its response-length behavior fixed.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/reward_model.py#L6" rel="noopener noreferrer" target="_blank"><code>--rm-type</code></a></td>
+<td>math</td>
+<td>Selects the math reward implementation.</td>
+<td>Scores boxed final answers against the task label; the notebook checks formatting and correctness separately.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/rollout.py#L40" rel="noopener noreferrer" target="_blank"><code>--rollout-function-path</code></a></td>
+<td>verifiers_rollout.VerifiersRolloutFn</td>
+<td>Selects the custom rollout implementation used by the coding connector.</td>
+<td>Lets the existing Verifiers harness supply tool-assisted trajectories to Miles without replacing the trainer.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/data.py#L37" rel="noopener noreferrer" target="_blank"><code>--disable-rollout-global-dataset</code></a></td>
+<td>enabled for coding</td>
+<td>Disables Miles’ default global prompt dataset.</td>
+<td>The custom Verifiers rollout path owns task loading; a second default data source would be the wrong contract.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/reward_model.py#L7" rel="noopener noreferrer" target="_blank"><code>--reward-key</code></a></td>
+<td>correct</td>
+<td>Selects the training reward field when the scorer returns several values.</td>
+<td>Optimizes final-program correctness instead of the distinct concision or speed bonuses.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/reward_model.py#L37" rel="noopener noreferrer" target="_blank"><code>--eval-reward-key</code></a></td>
+<td>correct</td>
+<td>Selects the corresponding reward field for evaluation.</td>
+<td>Keeps the reported coding evaluation aligned with the training objective.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/sgl-project/sglang/blob/fd017154ad278e753c47ee376de611561e2455ea/python/sglang/srt/arg_groups/fields/serving.py#L32" rel="noopener noreferrer" target="_blank"><code>--sglang-tokenizer-path</code></a></td>
+<td>the connector tokenizer alias</td>
+<td>Overrides the tokenizer location used by the rollout server.</td>
+<td>Uses the prepared tokenizer alias for the connector’s recorded model/token contract; it does not select different trained weights.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="sampling-and-batches">Sampling and batches</h2>
+<table>
+<thead>
+<tr>
+<th>Flag and source</th>
+<th>Course value</th>
+<th>Meaning</th>
+<th>Why we set it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/data.py#L14" rel="noopener noreferrer" target="_blank"><code>--num-rollout</code></a></td>
+<td>60 core; 3 coding; 8 systems; 3 smoke</td>
+<td>Sets the number of rollout iterations requested.</td>
+<td>Bounds each recipe’s work; these configurations yield the recorded update counts, not a general equivalence for every Miles schedule.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/data.py#L163" rel="noopener noreferrer" target="_blank"><code>--rollout-batch-size</code></a></td>
+<td>8 math; 3 coding</td>
+<td>Sets the number of prompt groups per rollout batch.</td>
+<td>With four responses per prompt, produces 32 math or 12 coding responses for the configured batch.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/data.py#L173" rel="noopener noreferrer" target="_blank"><code>--n-samples-per-prompt</code></a></td>
+<td>4</td>
+<td>Samples four responses for each prompt.</td>
+<td>Provides the within-prompt reward group used by GRPO rather than one isolated answer.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/backend_fields.py#L47" rel="noopener noreferrer" target="_blank"><code>--global-batch-size</code></a></td>
+<td>32 math; 12 coding</td>
+<td>Sets the total training batch size across training ranks.</td>
+<td>Matches prompts times responses in this recipe, keeping the group/batch arithmetic explicit.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/rollout.py#L471" rel="noopener noreferrer" target="_blank"><code>--over-sampling-batch-size</code></a></td>
+<td>3 in coding</td>
+<td>Sets rollout sampling granularity when more samples are needed.</td>
+<td>Matches the three coding-task groups; it is not a multiplier that triples each group.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/rollout.py#L451" rel="noopener noreferrer" target="_blank"><code>--rollout-shuffle</code></a></td>
+<td>enabled</td>
+<td>Shuffles the prompt order by epoch using the rollout seed.</td>
+<td>Avoids always consuming file order while retaining a specified ordering seed.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/rollout.py#L94" rel="noopener noreferrer" target="_blank"><code>--rollout-max-response-len</code></a></td>
+<td>1024</td>
+<td>Caps generated response tokens for rollout requests.</td>
+<td>Bounds generation work and memory; truncated responses remain visible in the evidence.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/rollout.py#L393" rel="noopener noreferrer" target="_blank"><code>--max-seq-len</code></a></td>
+<td>8192 in coding</td>
+<td>Caps the trajectory’s prompt, completions, and environment-response token budget.</td>
+<td>Allows tool observations while bounding the multi-turn context; this is distinct from the response-token cap.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/rollout.py#L71" rel="noopener noreferrer" target="_blank"><code>--rollout-temperature</code></a></td>
+<td>1 math; 0.8 coding</td>
+<td>Controls sampling randomness in the rollout engine.</td>
+<td>Produces varied candidate answers for learning while keeping each tested recipe’s sampling policy fixed.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/backend_fields.py#L23" rel="noopener noreferrer" target="_blank"><code>--seed</code></a></td>
+<td>1234</td>
+<td>Sets the training/runtime random seed.</td>
+<td>Makes the configured experiment easier to compare; it does not guarantee bitwise reproducibility across kernels or schedules.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/rollout.py#L461" rel="noopener noreferrer" target="_blank"><code>--rollout-seed</code></a></td>
+<td>1234</td>
+<td>Seeds rollout data ordering and sampling-related data-source choices.</td>
+<td>Keeps the rollout ordering policy fixed separately from the training seed; it is not a universal deterministic-generation switch.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="objective-and-optimizer">Objective and optimizer</h2>
+<table>
+<thead>
+<tr>
+<th>Flag and source</th>
+<th>Course value</th>
+<th>Meaning</th>
+<th>Why we set it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/algo.py#L117" rel="noopener noreferrer" target="_blank"><code>--advantage-estimator</code></a></td>
+<td>grpo</td>
+<td>Selects group-relative advantage estimation.</td>
+<td>Compares answers to the same prompt using their group rewards, without requiring a learned value critic in this recipe.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/algo.py#L74" rel="noopener noreferrer" target="_blank"><code>--eps-clip</code></a></td>
+<td>0.2</td>
+<td>Sets the lower policy-ratio clipping range, giving 1−0.2=0.8.</td>
+<td>Uses the tested clipped policy objective to limit the incentive for large probability-ratio moves.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/algo.py#L75" rel="noopener noreferrer" target="_blank"><code>--eps-clip-high</code></a></td>
+<td>0.28</td>
+<td>Sets the upper policy-ratio clipping range, giving 1+0.28=1.28.</td>
+<td>Retains the recipe’s asymmetric upper bound; clipping is not a hard bound on every parameter update or a staleness limit.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/algo.py#L81" rel="noopener noreferrer" target="_blank"><code>--kl-coef</code></a></td>
+<td>0</td>
+<td>Weights KL reward shaping before advantage calculation.</td>
+<td>Disables this extra reward penalty so the displayed task reward remains the learning signal used by the recipe.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/algo.py#L140" rel="noopener noreferrer" target="_blank"><code>--kl-loss-coef</code></a></td>
+<td>0</td>
+<td>Weights the reference-policy KL term in the training loss.</td>
+<td>Disables that loss penalty; train/rollout mismatch diagnostics are a different quantity and can still be inspected.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/algo.py#L152" rel="noopener noreferrer" target="_blank"><code>--entropy-coef</code></a></td>
+<td>0</td>
+<td>Weights entropy regularization in the loss.</td>
+<td>Keeps the tested objective free of an additional entropy bonus; sampled rollouts can still be stochastic.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/backends/fsdp_utils/arguments.py#L16" rel="noopener noreferrer" target="_blank"><code>--optimizer</code></a></td>
+<td>adam</td>
+<td>Selects the FSDP backend’s AdamW implementation under the CLI name adam.</td>
+<td>Preserves the measured optimizer; do not interpret this flag as an alternative implementation of plain Adam.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/backends/fsdp_utils/arguments.py#L17" rel="noopener noreferrer" target="_blank"><code>--lr</code></a></td>
+<td>1e-6</td>
+<td>Sets the optimizer learning rate.</td>
+<td>Uses the tested small update scale; it is a recipe value, not an optimum established by a sweep.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/backends/fsdp_utils/arguments.py#L20" rel="noopener noreferrer" target="_blank"><code>--lr-decay-style</code></a></td>
+<td>constant</td>
+<td>Keeps the learning-rate schedule constant.</td>
+<td>Avoids adding a changing schedule to the short controlled run.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/backends/fsdp_utils/arguments.py#L28" rel="noopener noreferrer" target="_blank"><code>--weight-decay</code></a></td>
+<td>0.1</td>
+<td>Sets AdamW’s decoupled weight decay.</td>
+<td>Preserves the existing regularization setting when comparing runs; this workshop does not isolate its effect.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/backends/fsdp_utils/arguments.py#L29" rel="noopener noreferrer" target="_blank"><code>--adam-beta1</code></a></td>
+<td>0.9</td>
+<td>Sets exponential averaging for the first gradient moment.</td>
+<td>Keeps the tested optimizer smoothing convention fixed.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/backends/fsdp_utils/arguments.py#L30" rel="noopener noreferrer" target="_blank"><code>--adam-beta2</code></a></td>
+<td>0.98</td>
+<td>Sets exponential averaging for the second gradient moment.</td>
+<td>Keeps the tested squared-gradient smoothing convention fixed.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="memory-and-kernels">Memory and kernels</h2>
+<table>
+<thead>
+<tr>
+<th>Flag and source</th>
+<th>Course value</th>
+<th>Meaning</th>
+<th>Why we set it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/backends/fsdp_utils/arguments.py#L50" rel="noopener noreferrer" target="_blank"><code>--gradient-checkpointing</code></a></td>
+<td>enabled</td>
+<td>Recomputes selected activations during backward instead of retaining all of them.</td>
+<td>Reduces activation-memory pressure at the cost of extra compute.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/backends/fsdp_utils/arguments.py#L34" rel="noopener noreferrer" target="_blank"><code>--attn-implementation</code></a></td>
+<td>flash_attention_3</td>
+<td>Selects the training model’s attention implementation.</td>
+<td>Uses the tested Hopper-compatible training attention path; rollout attention is configured separately.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/data.py#L215" rel="noopener noreferrer" target="_blank"><code>--use-dynamic-batch-size</code></a></td>
+<td>enabled</td>
+<td>Packs variable-length training samples into microbatches using a token budget.</td>
+<td>Avoids treating a short response and a long response as equal memory costs; it does not change the global-batch target.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/data.py#L226" rel="noopener noreferrer" target="_blank"><code>--max-tokens-per-gpu</code></a></td>
+<td>4096</td>
+<td>Sets the token budget per GPU used by dynamic microbatching.</td>
+<td>Bounds training microbatch size for the tested memory envelope; it is not the rollout response limit.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/backends/fsdp_utils/arguments.py#L59" rel="noopener noreferrer" target="_blank"><code>--fsdp-cpu-offload</code></a></td>
+<td>enabled in both coding profiles</td>
+<td>Deprecated alias for optimizer-cpu-offload, which offloads optimizer-related state/work to the CPU.</td>
+<td>Keeps optimizer-related memory/work on the CPU for the larger coding model in both seat profiles; retain the existing spelling rather than silently altering the recipe.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/sgl-project/sglang/blob/fd017154ad278e753c47ee376de611561e2455ea/python/sglang/srt/arg_groups/fields/schedule.py#L27" rel="noopener noreferrer" target="_blank"><code>--sglang-mem-fraction-static</code></a></td>
+<td>0.5</td>
+<td>Allocates a fraction of GPU memory to SGLang’s static pool, including model weights and KV cache.</td>
+<td>Leaves headroom for dynamic allocations and the tested placement; 0.5 does not mean half the memory is available for activations.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/sgl-project/sglang/blob/fd017154ad278e753c47ee376de611561e2455ea/python/sglang/srt/arg_groups/fields/exec_.py#L225" rel="noopener noreferrer" target="_blank"><code>--sglang-attention-backend</code></a></td>
+<td>fa3</td>
+<td>Selects SGLang’s attention kernels.</td>
+<td>Uses the tested rollout attention path; sharing a name with the training implementation does not establish identical numerics.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/sgl-project/sglang/blob/fd017154ad278e753c47ee376de611561e2455ea/python/sglang/srt/arg_groups/fields/schedule.py#L52" rel="noopener noreferrer" target="_blank"><code>--sglang-chunked-prefill-size</code></a></td>
+<td>2048</td>
+<td>Caps tokens in a chunked-prefill chunk.</td>
+<td>Bounds prefill work chunks for the tested server setup; it is neither the total context length nor the decode-token limit.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="weight-publication-and-async">Weight publication and async</h2>
+<table>
+<thead>
+<tr>
+<th>Flag and source</th>
+<th>Course value</th>
+<th>Meaning</th>
+<th>Why we set it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/rollout.py#L170" rel="noopener noreferrer" target="_blank"><code>--update-weight-buffer-size</code></a></td>
+<td>536870912 bytes (512 MiB)</td>
+<td>Sets the target weight-update batching buffer size.</td>
+<td>Breaks weight publication into manageable batches; it is not a total model-memory limit or a universal hard cap on an indivisible tensor.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/rollout.py#L252" rel="noopener noreferrer" target="_blank"><code>--update-weight-transfer-mode</code></a></td>
+<td>broadcast in the async recipe</td>
+<td>Selects the remote rollout weight-transfer protocol.</td>
+<td>Makes the measured broadcast path explicit; other transports are separate choices, and this flag does not enable NIXL.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/rollout.py#L181" rel="noopener noreferrer" target="_blank"><code>--update-weights-interval</code></a></td>
+<td>1</td>
+<td>Sets the interval between weight publications.</td>
+<td>Publishes frequently in this short experiment to keep new policy versions visible to rollout workers.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/rollout.py#L182" rel="noopener noreferrer" target="_blank"><code>--pause-generation-mode</code></a></td>
+<td>retract</td>
+<td>Returns running SGLang requests to the waiting queue and recomputes KV after an update.</td>
+<td>Uses the tested weight-update pause/resume behavior instead of silently retaining old KV through an update.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/algo.py#L187" rel="noopener noreferrer" target="_blank"><code>--use-rollout-logprobs</code></a></td>
+<td>enabled in async</td>
+<td>Uses rollout-provided logprobs when forming importance-sampling ratios.</td>
+<td>Accounts for the distribution that generated samples, especially when generation and training are decoupled.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/rollout.py#L57" rel="noopener noreferrer" target="_blank"><code>--fully-async</code></a></td>
+<td>enabled with train_async.py</td>
+<td>Runs persistent rollout production while training consumes completed groups.</td>
+<td>Demonstrates overlap-capable execution; actual overlap still needs timing or kernel evidence.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/rollout.py#L555" rel="noopener noreferrer" target="_blank"><code>--async-max-concurrent-samples</code></a></td>
+<td>32</td>
+<td>Limits concurrently generating trajectories independently of the training batch size.</td>
+<td>Bounds generation concurrency to one configured batch of responses in this experiment.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/rollout.py#L566" rel="noopener noreferrer" target="_blank"><code>--async-data-buffer-capacity-factor</code></a></td>
+<td>2</td>
+<td>Bounds the finished-group buffer to floor(factor×rollout_batch_size) groups.</td>
+<td>Allows 16 completed prompt groups here while applying backpressure rather than unbounded rollout accumulation.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/rollout.py#L531" rel="noopener noreferrer" target="_blank"><code>--max-weight-staleness</code></a></td>
+<td>2</td>
+<td>Bounds a group’s oldest generated-token version gap relative to the engine version at filtering.</td>
+<td>Uses a bounded-lag example; it does not bound prompt-KV age or prove every sample is on-policy.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/rollout.py#L146" rel="noopener noreferrer" target="_blank"><code>--async-unused-samples-handler</code></a></td>
+<td>drop</td>
+<td>Discards finished groups that async training cannot use, such as over-stale groups.</td>
+<td>Keeps rejected work explicit; drop trades generated work for the stated sample-eligibility rule.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="evaluation-and-evidence">Evaluation and evidence</h2>
+<table>
+<thead>
+<tr>
+<th>Flag and source</th>
+<th>Course value</th>
+<th>Meaning</th>
+<th>Why we set it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/backend_fields.py#L41" rel="noopener noreferrer" target="_blank"><code>--eval-interval</code></a></td>
+<td>requested rollout count + 1</td>
+<td>Sets periodic evaluation cadence; the training loop also supports initial/final evaluation.</td>
+<td>Avoids additional mid-run evaluations in this short recipe while retaining captured before/after evidence.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/eval.py#L9" rel="noopener noreferrer" target="_blank"><code>--eval-prompt-data</code></a></td>
+<td>gsm8k plus test file; code-golf plus connector config</td>
+<td>Names an evaluation dataset and its data/config path.</td>
+<td>Separates math held-out evaluation from the small repeated-task coding diagnostic.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/eval.py#L37" rel="noopener noreferrer" target="_blank"><code>--n-samples-per-eval-prompt</code></a></td>
+<td>1 math; 2 coding</td>
+<td>Sets the number of generated evaluation responses per prompt.</td>
+<td>Controls evaluation cost and the reported denominator; these are different populations across stages.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/eval.py#L41" rel="noopener noreferrer" target="_blank"><code>--eval-max-response-len</code></a></td>
+<td>1024</td>
+<td>Caps generated evaluation response tokens.</td>
+<td>Keeps the evaluation cap fixed when interpreting quality and truncation.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/eval.py#L38" rel="noopener noreferrer" target="_blank"><code>--eval-temperature</code></a></td>
+<td>0 math; 0.8 coding</td>
+<td>Sets generation temperature for evaluation.</td>
+<td>Uses greedy-style math evaluation and the existing sampled coding diagnostic; neither should be silently substituted for the other.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/eval.py#L40" rel="noopener noreferrer" target="_blank"><code>--eval-top-k</code></a></td>
+<td>1 for math</td>
+<td>Restricts evaluation sampling to the top-ranked token.</td>
+<td>Makes the math decoding choice explicit, without claiming cross-kernel bitwise determinism.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/debug.py#L289" rel="noopener noreferrer" target="_blank"><code>--save-debug-rollout-data</code></a></td>
+<td>run samples/rollout_{rollout_id}.pt</td>
+<td>Saves per-rollout sample data under the named run.</td>
+<td>Enables independent reward, token, truncation, and version inspection instead of relying on aggregate logs alone.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/debug.py#L59" rel="noopener noreferrer" target="_blank"><code>--save-debug-event-data</code></a></td>
+<td>run events directory</td>
+<td>Writes runtime audit events, including weight-publication evidence.</td>
+<td>Allows the notebook and checker to reconstruct which updates and receivers were observed.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/debug.py#L183" rel="noopener noreferrer" target="_blank"><code>--log-inference-engine-weight-checksums</code></a></td>
+<td>enabled</td>
+<td>Requests inference-engine weight checksums after updates.</td>
+<td>Provides receiver-side evidence that weights changed; it has memory/work overhead and is not full trainer-receiver tensor equality.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/utils/args/configs/tensorboard.py#L7" rel="noopener noreferrer" target="_blank"><code>--use-tensorboard</code></a></td>
+<td>enabled for course runs</td>
+<td>Enables Miles’ native TensorBoard logging.</td>
+<td>Makes train/rollout scalars observable during the run and available for later inspection.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="important-distinctions">Important distinctions</h2>
+<ul>
+<li><strong>Clipping versus staleness:</strong> clipping acts on probability ratios in the loss. Staleness filtering acts on versioned sample groups. Neither substitutes for the other.</li>
+<li><strong>Batch size versus token budget:</strong> prompts times responses sets the global response batch here; dynamic microbatching divides that work according to token length and memory.</li>
+<li><strong>Memory pools versus total memory:</strong> the SGLang static fraction includes weights and KV cache. Training activations, communication buffers, and other allocations are separate costs.</li>
+<li><strong>Weight evidence versus quality:</strong> a changed receiver checksum establishes delivery evidence. Quality improvement needs the same evaluation population before and after.</li>
+<li><strong>GRPO versus OPD:</strong> the pinned API treats teacher distillation as orthogonal to the advantage estimator. This recipe selects GRPO and does not activate a teacher by setting that flag.</li>
+</ul>
+<p>Implementation cross-checks: <a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/backends/fsdp_utils/actor.py#L133" rel="noopener noreferrer" target="_blank">FSDP optimizer construction</a>, <a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/backends/fsdp_utils/arguments.py#L162" rel="noopener noreferrer" target="_blank">deprecated offload alias</a>, <a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/backends/training_utils/loss/hub/math_utils.py#L264" rel="noopener noreferrer" target="_blank">clipped ratio calculation</a>, and <a href="https://github.com/radixark/miles/blob/8e419cc739fb09b5f21085aeacc7f6fd951084e1/miles/rollout/fully_async_data_buffer.py#L170" rel="noopener noreferrer" target="_blank">finished-group buffer sizing</a>.</p>
+</body></html>

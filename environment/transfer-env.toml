@@ -1,0 +1,25 @@
+max_turns = 4
+max_output_tokens = 1024
+max_total_tokens = 8192
+
+[taskset]
+id = "workshop-code-task"
+tasks_path = "transfer-tasks.json"
+tasks_sha256 = ""
+
+[harness]
+id = "default"
+edit = false
+search = false
+
+[harness.runtime]
+type = "subprocess"
+
+[timeout]
+setup = 30
+rollout = 120
+scoring = 10
+finalize = 10
+
+[retries.rollout]
+max_retries = 0

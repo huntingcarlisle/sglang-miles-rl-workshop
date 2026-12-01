@@ -1,0 +1,5 @@
+[
+  {"idx": 0, "name": "triangular-prefix", "prompt": "Print the first five triangular numbers Tn=n*(n+1)//2 for n=1 through n=5, in order, separated by single spaces.", "expected": "1 3 6 10 15"},
+  {"idx": 1, "name": "word-lengths", "prompt": "For the words red green blue, print their lengths in that order, separated by commas with no spaces.", "expected": "3,5,4"},
+  {"idx": 2, "name": "ordered-json", "prompt": "For the integers 2, 4 and 6, print compact JSON with keys count then sum in that exact order, and no spaces. Values must be integers. Python json.dumps inserts spaces by default; use separators=(',', ':') for compact JSON (comma between items, colon between keys and values).", "expected": "{\"count\":3,\"sum\":12}"}
+]

@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "gpus": 1,
+  "timeout_seconds": 900
+}

@@ -1,0 +1,12 @@
+{
+  "repository": "https://github.com/PrimeIntellect-ai/verifiers",
+  "revision": "6c64ce6a3a01e8edde7c3c0e8e5315fb236e9faa",
+  "package": "code-golf-v1",
+  "version": "0.1.0",
+  "files": {
+    "LICENSE": "bf446b52c755dc80e8661ad171edbdec85d2df1307349fbf2dd2e91405166fd9",
+    "code_golf_v1/__init__.py": "87b90d8650e3a9b31e54b7e7f00ea0c29115aa4e6b1f718ab13d8c9a35510e42",
+    "code_golf_v1/taskset.py": "63605e3984ba21575bbfe639d42436d8cbc16733097c1f82d947a0babdb548d6",
+    "pyproject.toml": "f30a45742ea5f03283c51d21bf67462f095ef6afdc9f561c2342df49f54b824b"
+  }
+}

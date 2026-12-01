@@ -1,0 +1,105 @@
+{
+ "schema_version": 1,
+ "kind": "modular-course-source",
+ "miles_commit": "8e419cc739fb09b5f21085aeacc7f6fd951084e1",
+ "modules": {
+  "00": {
+   "id": "00",
+   "stem": "00_inference_inside_the_rl_loop",
+   "title": "Inference inside the RL loop",
+   "level": "Introduction",
+   "prefix": "inference",
+   "stages": [],
+   "views": [],
+   "source_contract": false,
+   "experiment_card": false,
+   "notebook": "00_inference_inside_the_rl_loop.ipynb",
+   "recorded": "00_inference_inside_the_rl_loop.executed.ipynb",
+   "cell_count": 9,
+   "code_cell_count": 4
+  },
+  "01": {
+   "cell_count": 21,
+   "code_cell_count": 10,
+   "experiment_card": false,
+   "id": "01",
+   "level": "Foundation",
+   "notebook": "01_rl_loop_and_rewards.ipynb",
+   "prefix": "loop",
+   "recorded": "01_rl_loop_and_rewards.executed.ipynb",
+   "source_contract": false,
+   "stages": [
+    "core"
+   ],
+   "stem": "01_rl_loop_and_rewards",
+   "title": "RL loop and rewards",
+   "views": [
+    "reward-health",
+    "uncertainty"
+   ]
+  },
+  "02": {
+   "cell_count": 12,
+   "code_cell_count": 5,
+   "experiment_card": false,
+   "id": "02",
+   "level": "Intermediate",
+   "notebook": "02_tool_using_coding_agent.ipynb",
+   "prefix": "coding",
+   "recorded": "02_tool_using_coding_agent.executed.ipynb",
+   "source_contract": false,
+   "stages": [
+    "agent"
+   ],
+   "stem": "02_tool_using_coding_agent",
+   "title": "Tool-using coding agent",
+   "views": []
+  },
+  "03": {
+   "cell_count": 12,
+   "code_cell_count": 5,
+   "experiment_card": false,
+   "id": "03",
+   "level": "Advanced",
+   "notebook": "03_systems_and_policy_consistency.ipynb",
+   "prefix": "systems",
+   "recorded": "03_systems_and_policy_consistency.executed.ipynb",
+   "source_contract": false,
+   "stages": [
+    "core",
+    "systems"
+   ],
+   "stem": "03_systems_and_policy_consistency",
+   "title": "Systems and policy consistency",
+   "views": [
+    "agreement",
+    "bottleneck"
+   ]
+  },
+  "04": {
+   "cell_count": 14,
+   "code_cell_count": 5,
+   "experiment_card": true,
+   "id": "04",
+   "level": "Advanced extension",
+   "notebook": "04_adapt_recover_and_scale.ipynb",
+   "prefix": "adapt",
+   "recorded": "04_adapt_recover_and_scale.executed.ipynb",
+   "source_contract": true,
+   "stages": [],
+   "stem": "04_adapt_recover_and_scale",
+   "title": "Adapt, recover, and scale",
+   "views": []
+  }
+ },
+ "files": {
+  "00_inference_inside_the_rl_loop.ipynb": "c6f1b712357eefa8ea69a4c765f3c2a54f667b49f4ed507b6d23b767c2b3c3df",
+  "01_rl_loop_and_rewards.ipynb": "0336ed04a0b3deff4a8819e56a412aa505ee6f94fe915f97024e94adfd10eda6",
+  "02_tool_using_coding_agent.ipynb": "c3dd68c05169eec1b5ea8b7f4d47bf118b9708d8f4857fe594a8cd69eb45f562",
+  "03_systems_and_policy_consistency.ipynb": "2b85db26f2a53eaf93aa064730e43bc1c60ecdf6ca77a59fc30509fff5ca2853",
+  "04_adapt_recover_and_scale.ipynb": "25b416f093076cd189551ad65b942d36624a5dbbbdcec3b564f478f61ea4c715"
+ },
+ "reference_files": {
+  "reference/inference-trace.json": "cb6246c518b9098c847e05fe335c307b46f3ef530ad7e1bf23fde445597fe1f2"
+ }
+}

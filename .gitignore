@@ -1,0 +1,9 @@
+.workshop-state/
+startup.log
+workshop-results-*.tar.gz
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
+.env
+.env.*

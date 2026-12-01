@@ -1,0 +1,26 @@
+{
+  "type": "Brev VM Launchable setup worksheet",
+  "repository_url": "https://github.com/huntingcarlisle/sglang-miles-rl-workshop",
+  "repository_commit": null,
+  "checkout_directory": "/home/ubuntu/workspace/sglang-miles-rl-workshop",
+  "startup_command": "cd /home/ubuntu/workspace/sglang-miles-rl-workshop && ./launch.sh up > startup.log 2>&1",
+  "platform": "linux/amd64",
+  "gpu": {
+    "model": "H100",
+    "count": 1,
+    "memory_gb": 80
+  },
+  "vcpu": 16,
+  "host_ram_gib_target": 196,
+  "persistent_disk_gb_proposed": 250,
+  "requires_stop": true,
+  "idle_auto_stop": false,
+  "port": 8080,
+  "container_proxy_port": 80,
+  "container_jupyter_port": 8888,
+  "application_path": "/lab",
+  "token_source": "generated per instance at startup",
+  "source_build": "Dockerfile",
+  "prebuilt_override": "release.json lab_image",
+  "proxy_image": "release.json proxy_image"
+}

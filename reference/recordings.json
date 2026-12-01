@@ -1,0 +1,7 @@
+{
+  "00_inference_inside_the_rl_loop.executed.ipynb": "a0e81568fc53e07c1dfbd8862c1aa1ef90339a2a94f1d5dc4abb898749a7719d",
+  "01_rl_loop_and_rewards.executed.ipynb": "c8b406ca0a32846e23afd6b7a49702ddc61ff049af777456a9123f5ca3b3afcf",
+  "02_tool_using_coding_agent.executed.ipynb": "fccda84e5cda3b694214fa477c6ade23323a4ab93044f2f694543a5572866a72",
+  "03_systems_and_policy_consistency.executed.ipynb": "9483005777d5b22b4d44dfc6499afb3d543e2a44b733c86f443299710512a09a",
+  "04_adapt_recover_and_scale.executed.ipynb": "779a13e5fa2b7727e0d50c835ffc6be463d3c8fac764dc273ba9d2cce0056f34"
+}
