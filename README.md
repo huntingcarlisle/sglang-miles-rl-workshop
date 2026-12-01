@@ -4,6 +4,8 @@ A hands-on course on reinforcement learning (RL) for language-model agents, firs
 
 You don't need a GPU to follow it. Every notebook includes the outputs from a full run recorded on one H100 on November 30, 2026.
 
+[Slides from the AI Dev NYC workshop (PDF)](slides/ai-dev-nyc-2026-12-01.pdf)
+
 ## Three ways to use this repo
 
 1. **Read it on GitHub.** Open the recorded notebooks in [`reference/`](reference/) to see every result. Start with [00](reference/00_inference_inside_the_rl_loop.executed.ipynb).
